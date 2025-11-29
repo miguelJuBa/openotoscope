@@ -7,6 +7,7 @@ Open source and ad-free application for a otoscope.
 1. Install dependencies (Tested with python 3.13)
 ```
 python3 -m venv env
+source env/bin/activate
 pip install -r requirements.txt
 ```
 2. Run the python script
