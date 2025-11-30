@@ -96,7 +96,10 @@ class CameraClient:
             
             frame.add_slice(data)
             if len(data) < 1460:
-                frame.flush_to_window(self.__canvas)
+                try:
+                    frame.flush_to_window(self.__canvas)
+                except Exception as ex:
+                    self.__logger.error("Error flushing image {ex.message}")
                 txSocket.sendto(start_stream_command.get(),("192.168.0.10", 8032))
             
     def run_backgrond_tasks(self):
