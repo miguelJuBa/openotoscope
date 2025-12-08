@@ -3,11 +3,15 @@
 import socket
 import time
 import logging
+from io import BytesIO
 from tkinter import *
 from PIL import ImageTk, Image
 from threading import Thread
 import sys
 import tkinter as tk
+
+WIDTH = 1920
+HEIGHT = 960
 
 class CameraFrame:
     def __init__(self, logger):
@@ -30,8 +34,9 @@ class CameraFrame:
     
     def flush_to_window(self, canvas):
         self.__logger.info(f"Writing frame to JPG {self.__frame_number} into WINDOW")
-        img = ImageTk.PhotoImage(data=bytes(self.__frame), format='jpg')
-        canvas.create_image(20, 20, anchor=tk.NW, image=img)
+        image = Image.open(BytesIO(self.__frame)).resize((WIDTH,HEIGHT))
+        img = ImageTk.PhotoImage(image=image, format='jpg')
+        canvas.create_image(1, 1, anchor=tk.NW, image=img)
         canvas.image = img
 
         self.__frame_number += 1
@@ -102,7 +107,7 @@ class CameraClient:
                 try:
                     frame.flush_to_window(self.__canvas)
                 except Exception as ex:
-                    self.__logger.error("Error flushing image {ex.message}")
+                    self.__logger.error(f"Error flushing image {ex.get_message()}")
                     frame.clear_buffer()
                 txSocket.sendto(start_stream_command.get(),("192.168.0.10", 8032))
             
@@ -137,14 +142,14 @@ if __name__ == '__main__':
     logger = configure_logger()
     
     root = Tk()
-    canvas = tk.Canvas(root, width=640, height=480)
+    canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT)
     canvas.pack()
     with open('./resources/camera.jpg', 'rb') as file:
-        image = file.read()
+        image = Image.open(BytesIO(file.read())).resize((WIDTH, HEIGHT))
+        #image = file.read()
 
-    img = ImageTk.PhotoImage(data=image, format='jpg')
-    canvas.create_image(20, 20, anchor=tk.NW, image=img)
-    root.geometry("640x480")
+    img = ImageTk.PhotoImage(image=image, size=(WIDTH, HEIGHT), format='jpg')
+    canvas.create_image(1, 1, anchor=tk.NW, image=img)
     camera = CameraClient(logger, canvas)
     camera.run_backgrond_tasks();
     Button(root,text="Start streaming",command = camera.run_camera).pack()
